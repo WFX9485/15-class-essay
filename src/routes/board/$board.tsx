@@ -28,7 +28,7 @@ function BoardPage() {
 
 function BoardView({ board }: { board: BoardId }) {
   const info = BOARDS[board]
-  const { posts } = useForum()
+  const { posts, ready } = useForum()
   const [category, setCategory] = React.useState<string>('全部')
   const [sort, setSort] = React.useState<Sort>('latest')
   const [query, setQuery] = React.useState('')
@@ -102,7 +102,9 @@ function BoardView({ board }: { board: BoardId }) {
         </div>
       </div>
 
-      {list.length === 0 ? (
+      {!ready ? (
+        <div className="py-20 text-center text-muted-foreground">正在加载…</div>
+      ) : list.length === 0 ? (
         <div className="py-20 text-center text-muted-foreground">
           这里还没有内容，来做第一个发布的人吧。
         </div>

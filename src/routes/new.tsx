@@ -17,7 +17,7 @@ export const Route = createFileRoute('/new')({
 })
 
 function NewPostPage() {
-  const { currentUser, createPost } = useForum()
+  const { currentUser, createPost, ready } = useForum()
   const navigate = useNavigate()
   const [board, setBoard] = React.useState<BoardId>('essay')
   const [category, setCategory] = React.useState(BOARDS.essay.categories[0])
@@ -26,6 +26,15 @@ function NewPostPage() {
   const [tags, setTags] = React.useState('')
   const [file, setFile] = React.useState<File | null>(null)
   const [errors, setErrors] = React.useState<Record<string, string>>({})
+  const [pending, setPending] = React.useState(false)
+
+  if (!ready) {
+    return (
+      <div className="mx-auto max-w-reading px-4 py-24 text-center text-muted-foreground">
+        正在加载…
+      </div>
+    )
+  }
 
   if (!currentUser) {
     return (
@@ -49,25 +58,33 @@ function NewPostPage() {
     setCategory(BOARDS[b].categories[0])
   }
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     const next: Record<string, string> = {}
     if (!title.trim()) next.title = '请填写标题'
     if (content.trim().length < 10) next.content = '正文至少 10 个字'
     setErrors(next)
     if (Object.keys(next).length) return
-    const post = createPost({
-      board,
-      category,
-      title: title.trim(),
-      content: content.trim(),
-      tags: tags.split(/[,，\s]+/).filter(Boolean).slice(0, 5),
-      attachment: file
-        ? { name: file.name, size: `${Math.max(1, Math.round(file.size / 1024))} KB` }
-        : undefined,
-    })
-    toast.success('发布成功')
-    navigate({ to: '/post/$postId', params: { postId: post.id } })
+
+    setPending(true)
+    try {
+      const post = await createPost({
+        board,
+        category,
+        title: title.trim(),
+        content: content.trim(),
+        tags: tags.split(/[,，\s]+/).filter(Boolean).slice(0, 5),
+        attachment: file
+          ? { name: file.name, size: `${Math.max(1, Math.round(file.size / 1024))} KB` }
+          : undefined,
+      })
+      toast.success('发布成功')
+      navigate({ to: '/post/$postId', params: { postId: post.id } })
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '发布失败，请稍后再试')
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
@@ -195,7 +212,9 @@ function NewPostPage() {
           <Button type="button" variant="outline" onClick={() => navigate({ to: '/' })}>
             取消
           </Button>
-          <Button type="submit">发布</Button>
+          <Button type="submit" disabled={pending}>
+            {pending ? '发布中…' : '发布'}
+          </Button>
         </div>
       </form>
     </div>

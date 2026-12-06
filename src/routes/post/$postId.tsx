@@ -16,10 +16,18 @@ export const Route = createFileRoute('/post/$postId')({
 
 function PostPage() {
   const { postId } = Route.useParams()
-  const { posts, getUser, currentUser, toggleLike, addComment, deletePost } = useForum()
+  const { posts, getUser, currentUser, toggleLike, addComment, deletePost, ready } = useForum()
   const navigate = useNavigate()
   const [draft, setDraft] = React.useState('')
   const post = posts.find((p) => p.id === postId)
+
+  if (!ready) {
+    return (
+      <div className="mx-auto max-w-reading px-4 py-24 text-center text-muted-foreground">
+        正在加载…
+      </div>
+    )
+  }
 
   if (!post) {
     return (
@@ -43,13 +51,36 @@ function PostPage() {
     navigate({ to: '/login' })
   }
 
-  const submitComment = (e: React.FormEvent) => {
+  const submitComment = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!currentUser) return requireLogin()
     if (!draft.trim()) return
-    addComment(post.id, draft.trim())
-    setDraft('')
-    toast.success('评论已发布')
+    try {
+      await addComment(post.id, draft.trim())
+      setDraft('')
+      toast.success('评论已发布')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '评论失败')
+    }
+  }
+
+  const like = async () => {
+    if (!currentUser) return requireLogin()
+    try {
+      await toggleLike(post.id)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '操作失败')
+    }
+  }
+
+  const remove = async () => {
+    try {
+      await deletePost(post.id)
+      toast.success('已删除')
+      navigate({ to: '/board/$board', params: { board: post.board } })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : '删除失败')
+    }
   }
 
   return (
@@ -109,7 +140,7 @@ function PostPage() {
         <div className="mt-8 flex items-center gap-2 border-y py-4">
           <Button
             variant={liked ? 'default' : 'outline'}
-            onClick={() => (currentUser ? toggleLike(post.id) : requireLogin())}
+            onClick={like}
             className={cn(liked && 'bg-accent-foreground hover:bg-accent-foreground/90')}
             aria-pressed={liked}
           >
@@ -131,11 +162,7 @@ function PostPage() {
             <Button
               variant="ghost"
               className="ml-auto text-destructive hover:text-destructive"
-              onClick={() => {
-                deletePost(post.id)
-                toast.success('已删除')
-                navigate({ to: '/board/$board', params: { board: post.board } })
-              }}
+              onClick={remove}
             >
               <Trash2 /> 删除
             </Button>

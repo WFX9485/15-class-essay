@@ -26,10 +26,18 @@ export const Route = createFileRoute('/me')({
 })
 
 function MePage() {
-  const { currentUser, posts, updateProfile } = useForum()
+  const { currentUser, posts, updateProfile, ready } = useForum()
   const [open, setOpen] = React.useState(false)
   const [name, setName] = React.useState('')
   const [bio, setBio] = React.useState('')
+
+  if (!ready) {
+    return (
+      <div className="mx-auto max-w-reading px-4 py-24 text-center text-muted-foreground">
+        正在加载…
+      </div>
+    )
+  }
 
   if (!currentUser) {
     return (
@@ -95,11 +103,15 @@ function MePage() {
             </div>
             <DialogFooter>
               <Button
-                onClick={() => {
+                onClick={async () => {
                   if (!name.trim()) return
-                  updateProfile({ name: name.trim(), bio: bio.trim() })
-                  setOpen(false)
-                  toast.success('资料已更新')
+                  try {
+                    await updateProfile({ name: name.trim(), bio: bio.trim() })
+                    setOpen(false)
+                    toast.success('资料已更新')
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : '更新失败')
+                  }
                 }}
               >
                 保存

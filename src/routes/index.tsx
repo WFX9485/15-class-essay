@@ -17,7 +17,7 @@ const boardIcons: Record<BoardId, typeof BookOpenText> = {
 }
 
 function Home() {
-  const { posts, users } = useForum()
+  const { posts, users, ready } = useForum()
   const latest = posts.slice(0, 6)
   const hot = [...posts]
     .sort((a, b) => b.likedBy.length - a.likedBy.length)
@@ -95,6 +95,16 @@ function Home() {
         <section>
           <h2 className="mb-4 font-display text-xl font-semibold">最新发布</h2>
           <div className="grid gap-4">
+            {!ready && (
+              <p className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">
+                正在加载…
+              </p>
+            )}
+            {ready && latest.length === 0 && (
+              <p className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">
+                还没有人发布，点右上角「发布」成为第一个吧。
+              </p>
+            )}
             {latest.map((p) => (
               <PostCard key={p.id} post={p} showBoard />
             ))}
